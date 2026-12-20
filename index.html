@@ -19,10 +19,10 @@ h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:6px 0 0;font-weight:90
 .sub{color:var(--mute);text-align:center;font-weight:500;margin-top:6px}
 .wrap{width:min(100%,420px);aspect-ratio:1;position:relative}
 svg{width:100%;height:100%;display:block;overflow:visible}
-#dial{transition:transform .08s linear}
 .lock{fill:var(--ink)}
 body.on .lock{fill:var(--ok)}
 body.on #ring{stroke:var(--ok)}
+body.on #needle{stroke:var(--ok)}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
 button{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;min-height:56px;padding:0 28px}
@@ -37,7 +37,6 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;border-radius:12px;
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .row button{flex:1}
 .tip{font-size:13px;color:var(--mute);text-align:center;max-width:36em}
-@media (prefers-reduced-motion:reduce){#dial{transition:none}}
 </style>
 </head>
 <body>
@@ -54,32 +53,41 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;border-radius:12px;
         <linearGradient id="g" x1="0" y1="-1" x2="0" y2="1">
           <stop offset="0" stop-color="#ff7a50"/><stop offset="1" stop-color="#e8402a"/>
         </linearGradient>
+        <clipPath id="clip"><circle r="174"/></clipPath>
       </defs>
-      <!-- 上の目印（スマホの向き） -->
-      <path class="lock" d="M0 -198 L-12 -178 L12 -178 Z"/>
-      <g id="dial">
-        <circle r="172" fill="var(--dial)" stroke="var(--line)" stroke-width="2"/>
-        <circle id="ring" r="172" fill="none" stroke="transparent" stroke-width="6"/>
-        <g id="ticks"></g>
-        <text y="-128" text-anchor="middle" font-size="26" font-weight="900" fill="var(--acc)">N</text>
-        <text x="132" y="9" text-anchor="middle" font-size="20" font-weight="700" fill="var(--mute)">E</text>
-        <text y="146" text-anchor="middle" font-size="20" font-weight="700" fill="var(--mute)">S</text>
-        <text x="-132" y="9" text-anchor="middle" font-size="20" font-weight="700" fill="var(--mute)">W</text>
-        <!-- 家マーカー -->
-        <g id="house" style="display:none">
-          <g id="hico" transform="translate(0,-150)">
-            <circle r="24" fill="var(--acc)"/>
-            <path d="M-12 2 L0 -10 L12 2 L12 13 L-12 13 Z" fill="#fff"/>
-            <rect x="-3.5" y="5" width="7" height="8" fill="var(--acc)"/>
+      <circle r="174" fill="var(--dial)"/>
+      <g clip-path="url(#clip)">
+        <g id="zoom">
+          <g id="dial">
+            <g id="fine" opacity="0"></g>
+            <g id="ticks"></g>
+            <g id="deg" opacity="0"></g>
+            <text y="-128" text-anchor="middle" font-size="26" font-weight="900" fill="var(--acc)">N</text>
+            <text x="132" y="9" text-anchor="middle" font-size="20" font-weight="700" fill="var(--mute)">E</text>
+            <text y="146" text-anchor="middle" font-size="20" font-weight="700" fill="var(--mute)">S</text>
+            <text x="-132" y="9" text-anchor="middle" font-size="20" font-weight="700" fill="var(--mute)">W</text>
+            <!-- 家の方向の線とマーカー -->
+            <g id="house" style="display:none">
+              <line y2="-174" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+              <g id="hico" transform="translate(0,-150)">
+                <circle r="24" fill="var(--acc)"/>
+                <path d="M-12 2 L0 -10 L12 2 L12 13 L-12 13 Z" fill="#fff"/>
+                <rect x="-3.5" y="5" width="7" height="8" fill="var(--acc)"/>
+              </g>
+            </g>
           </g>
         </g>
       </g>
+      <circle id="ring" r="174" fill="none" stroke="var(--line)" stroke-width="3"/>
+      <!-- スマホの向き（照準線） -->
+      <line id="needle" y1="-176" y2="-40" stroke="var(--ink)" stroke-width="2" opacity="0" stroke-dasharray="6 5"/>
+      <path class="lock" d="M0 -180 L-12 -199 L12 -199 Z"/>
       <!-- 家を指す矢印 -->
       <g id="arrow" style="display:none">
         <path d="M0 -104 L34 30 L0 12 L-34 30 Z" fill="url(#g)"/>
         <path d="M0 -104 L0 12 L-34 30 Z" fill="#000" opacity=".12"/>
       </g>
-      <circle r="8" fill="var(--ink)"/>
+      <circle id="hub" r="8" fill="var(--ink)"/>
     </svg>
   </div>
 
@@ -94,9 +102,9 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;border-radius:12px;
 
 <dialog id="dlg">
   <h2>家の場所を登録</h2>
-  <p>今いる場所が家なら「現在地を家にする」。または Google マップで家を長押しして出てくる「35.68, 139.76」のような数字を貼り付けてください。</p>
+  <p>今いる場所が家なら「現在地を家にする」。または Google マップで家を長押しして出てくる「35.68, 139.76」のような数字を貼り付けてください。「北35.684°, 東139.752°」「35°41'02.4"N 139°45'09.2"E」の形でもOKです。</p>
   <button class="main" id="hereHome" style="width:100%">現在地を家にする</button>
-  <div class="row"><input id="coord" inputmode="decimal" placeholder="例: 35.6812, 139.7671" autocomplete="off"></div>
+  <div class="row"><input id="coord" inputmode="decimal" placeholder="例: 北35.68400°, 東139.75255°" autocomplete="off"></div>
   <div class="msg err" id="dlgMsg"></div>
   <div class="row">
     <button id="cancel">閉じる</button>
@@ -113,8 +121,11 @@ let home = null, pos = null, heading = null, smooth = null, aligned = false, sta
 // 目盛り
 $('ticks').innerHTML = Array.from({length:72},(_,i)=>{
   const big = i%6===0, a = i*5;
-  return `<line x1="0" y1="-172" x2="0" y2="${big?-154:-162}" stroke="var(--mute)" stroke-width="${big?3:1.5}" stroke-linecap="round" transform="rotate(${a})"/>`;
+  return `<line x1="0" y1="-172" x2="0" y2="${big?-154:-162}" stroke="var(--mute)" stroke-width="${big?3:1.5}" vector-effect="non-scaling-stroke" transform="rotate(${a})"/>`;
 }).join('');
+// 拡大時に見える 1° 目盛りと角度の数字
+$('fine').innerHTML = Array.from({length:360},(_,a)=> a%5 ? `<line y1="-172" y2="-167" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke" transform="rotate(${a})"/>` : '').join('');
+$('deg').innerHTML = Array.from({length:72},(_,i)=>`<text y="-160" text-anchor="middle" font-size="${i%2?2.6:3.6}" font-weight="700" fill="var(--ink)" transform="rotate(${i*5})">${i*5}°</text>`).join('');
 
 try { const h = JSON.parse(localStorage.getItem('home')); if (h && isFinite(h.lat)) home = h; } catch(e){}
 
@@ -138,19 +149,35 @@ function render(){
     const d = distance(pos,home), b = bearing(pos,home);
     $('dist').innerHTML = d<1000 ? `${Math.round(d)}<small>m</small>` : `${(d/1000).toFixed(d<10000?2:d<100000?1:0)}<small>km</small>`;
     $('sub').textContent = `家は ${dirs[Math.round(b/22.5)%16]}（${Math.round(b)}°）の方向`;
-    $('house').style.display=''; $('house').setAttribute('transform',`rotate(${b})`);
+    $('house').style.display='';
     const h = smooth ?? 0;
-    $('dial').style.transform = `rotate(${-h}deg)`;
-    $('hico').setAttribute('transform',`translate(0,-150) rotate(${h-b})`);
+    let diff = ((b - h + 540)%360)-180, k = 1;
+    if (smooth!=null){
+      // 家の方向に近づくほど拡大（最大8倍）
+      const z = Math.max(0, 1 - Math.abs(diff)/40);
+      k = 1 + 7*z*z;
+    }
+    const f = v => Math.min(1, Math.max(0, v));
+    $('zoom').setAttribute('transform', `translate(0,-171) scale(${k}) translate(0,171)`);
+    $('dial').setAttribute('transform', `rotate(${-h})`);
+    $('hico').setAttribute('transform',`rotate(${b}) translate(0,-150) rotate(${h-b}) scale(${Math.min(1,1.8/k)})`);
+    $('house').setAttribute('transform','');
+    $('house').firstElementChild.setAttribute('transform',`rotate(${b})`);
+    $('fine').setAttribute('opacity', f((k-1.8)/2));
+    $('deg').setAttribute('opacity', f((k-2.5)/2));
+    $('needle').setAttribute('opacity', f((k-1.3)/1.5));
+    $('arrow').setAttribute('opacity', 1 - f((k-1.5)/2));
+    $('hub').setAttribute('opacity', 1 - f((k-1.5)/2));
     if (smooth!=null){
       $('arrow').style.display='';
-      let diff = ((b - h + 540)%360)-180;
       $('arrow').setAttribute('transform',`rotate(${diff})`);
-      const ok = Math.abs(diff) < 8;
+      const ad = Math.abs(diff), ok = ad < 2;
       if (ok && !aligned){ try{navigator.vibrate && navigator.vibrate(40)}catch(e){} }
       aligned = ok; document.body.classList.toggle('on',ok);
+      const deg = ad < 10 ? ad.toFixed(1) : Math.round(ad);
       if (d < 30) msg('ほぼ家に着いています');
-      else msg(ok ? 'その方向に家があります！' : (diff>0?'右へ回して':'左へ回して')+`（${Math.abs(Math.round(diff))}°）`);
+      else if (ok) msg('ぴったり！その方向に家があります');
+      else msg((diff>0?'右へ':'左へ')+` ${deg}°`+(ad<10?' もう少し':' 回して'));
     }
   } else if (hasHome && started) { $('sub').textContent='現在地を取得中…'; }
 }
@@ -195,10 +222,27 @@ function openDlg(){ $('dlgMsg').textContent=''; $('coord').value = home ? `${hom
 function saveHome(h){ home = h; try{ localStorage.setItem('home', JSON.stringify(h)); }catch(e){} dlg.close(); render(); }
 $('setHome').onclick = openDlg;
 $('cancel').onclick = () => dlg.close();
+function parseCoord(str){
+  str = str.normalize('NFKC').replace(/[″“”]/g,'"').replace(/[′‘’]/g,"'");
+  const re = /(北緯|南緯|東経|西経|[NSEW北南東西])?\s*(-?\d+(?:\.\d+)?)\s*(?:[°度](?:\s*(\d+(?:\.\d+)?)\s*['分])?(?:\s*(\d+(?:\.\d+)?)\s*(?:"|''|秒))?)?([NSEW北南東西](?![緯経]))?/gi;
+  const items = [];
+  for (const m of str.matchAll(re)){
+    if (!m[2]) continue;
+    const dir = (m[1]||m[5]||'').toUpperCase();
+    let v = Math.abs(+m[2]) + (+m[3]||0)/60 + (+m[4]||0)/3600;
+    if (m[2].startsWith('-') || /[SW南西]/.test(dir)) v = -v;
+    items.push({v, lat:/[NS北南]/.test(dir), lng:/[EW東西]/.test(dir)});
+    if (items.length === 2) break;
+  }
+  if (items.length < 2) return null;
+  let [p,q] = items;
+  if (p.lng || q.lat) [p,q] = [q,p];
+  return {lat:p.v, lng:q.v};
+}
 $('save').onclick = () => {
-  const m = $('coord').value.match(/(-?\d+(?:\.\d+)?)\s*[,、 ]\s*(-?\d+(?:\.\d+)?)/);
-  if (!m) { $('dlgMsg').textContent='「緯度, 経度」の形で入力してください'; return; }
-  const lat=+m[1], lng=+m[2];
+  const c = parseCoord($('coord').value);
+  if (!c) { $('dlgMsg').textContent='座標が読み取れませんでした（例: 35.6812, 139.7671）'; return; }
+  const {lat,lng} = c;
   if (Math.abs(lat)>90 || Math.abs(lng)>180){ $('dlgMsg').textContent='数字の範囲が正しくありません'; return; }
   saveHome({lat,lng});
 };
